@@ -37,10 +37,11 @@ class IdentitySyncCommand extends Command
         $sonuc = $esitleyici->sync();
 
         $this->components->info(sprintf(
-            'Sorulan: %d · kapatılan: %d · açılan: %d',
+            'Sorulan: %d · kapatılan: %d · açılan: %d · silinen: %d',
             $sonuc['sorulan'],
             $sonuc['kapatilan'],
             $sonuc['acilan'],
+            $sonuc['silinen'],
         ));
 
         return self::SUCCESS;

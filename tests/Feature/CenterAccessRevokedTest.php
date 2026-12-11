@@ -65,6 +65,48 @@ class CenterAccessRevokedTest extends TestCase
         $this->assertGuest();
     }
 
+    /**
+     * Merkezde SİLİNEN kimlik burada da silinir; askıdaki yalnızca kapanır
+     * (yukarıdaki test). Eskiden silinen de kapatılıyor ve kullanıcı
+     * listesinde durmaya devam ediyordu. Etkinlik kaydı silmeyi taşır.
+     */
+    public function test_merkezde_silinen_hesap_burada_da_silinir(): void
+    {
+        $kullanici = $this->merkeziBagliKullanici();
+
+        Http::fake(['merkez.test/api/identity-status' => Http::response([
+            'identities' => ['kimlik-1' => ['status' => 'missing', 'role' => null]],
+        ])]);
+
+        $this->artisan('identity:sync')->assertSuccessful();
+
+        $this->assertNull($kullanici->fresh(), 'Merkezde silinen hesap burada da silinmeli.');
+        $this->assertDatabaseMissing('user_identities', ['subject' => 'kimlik-1']);
+        $this->assertDatabaseHas('activity_logs', ['tur' => 'kullanici_sil', 'user_id' => $kullanici->id]);
+    }
+
+    /** Üyelik gider, YAPILAN İŞ KALIR: konuşma ve mesajları silinmez, sahibin adı satırda durur. */
+    public function test_silinen_hesabin_konusmalari_ve_mesajlari_kalir(): void
+    {
+        $kullanici = $this->merkeziBagliKullanici();
+        $konusma = $kullanici->conversations()->create(['ilk_talep' => 'Deneme talebi']);
+        $konusma->messages()->create(['role' => 'user', 'content' => 'Merhaba']);
+
+        Http::fake(['merkez.test/api/identity-status' => Http::response([
+            'identities' => ['kimlik-1' => ['status' => 'missing', 'role' => null]],
+        ])]);
+
+        $this->artisan('identity:sync')->assertSuccessful();
+
+        $this->assertNull($kullanici->fresh());
+        $taze = $konusma->fresh();
+        $this->assertNotNull($taze, 'Konuşma hesapla birlikte silinmemeli.');
+        $this->assertNull($taze->user_id);
+        $this->assertSame($kullanici->name, $taze->sahip_adi);
+        $this->assertSame($kullanici->name, $taze->sahip);
+        $this->assertSame(1, $taze->messages()->count());
+    }
+
     public function test_merkez_erisilemezse_kimse_atilmaz(): void
     {
         $kullanici = $this->merkeziBagliKullanici();

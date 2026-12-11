@@ -49,7 +49,7 @@
               istemiş" sorusu yanıtsız kalır.
             --}}
             @if (auth()->user()?->isAdmin() && $teklif->user_id !== auth()->id())
-              <span class="quote-status">{{ Str::before($teklif->user?->name ?? '?', ' ') }}</span>
+              <span class="quote-status">{{ Str::before($teklif->sahip, ' ') }}</span>
             @endif
 
             <span class="row-item__meta">{{ $teklif->created_at->format('d.m H:i') }}</span>

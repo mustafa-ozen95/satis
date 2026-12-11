@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Conversation extends Model
 {
-    protected $fillable = ['user_id', 'ilk_talep', 'durum', 'hata_mesaji', 'okundu_at'];
+    protected $fillable = ['user_id', 'sahip_adi', 'ilk_talep', 'durum', 'hata_mesaji', 'okundu_at'];
 
     protected function casts(): array
     {
@@ -16,6 +16,15 @@ class Conversation extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Konuşmayı açan kişinin adı. Hesap silindiyse o gün yazılan ad
+     * (bkz. User::booted); o da yoksa "?".
+     */
+    public function getSahipAttribute(): string
+    {
+        return $this->user?->name ?? $this->sahip_adi ?? '?';
     }
 
     public function messages()

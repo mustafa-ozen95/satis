@@ -64,6 +64,19 @@ class User extends Authenticatable
         return $this->rol?->yonetici === true;
     }
 
+    /**
+     * Hesap silinirken konuşmalarına ADI yazılır.
+     *
+     * Konuşmalar hesapla birlikte silinmez (user_id NULL olur); ad burada
+     * yazılmazsa yönetici listesinde "kimin teklifi" sorusu yanıtsız kalır.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (User $kullanici): void {
+            $kullanici->conversations()->update(['sahip_adi' => $kullanici->name]);
+        });
+    }
+
     public function conversations()
     {
         return $this->hasMany(Conversation::class);
